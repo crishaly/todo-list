@@ -25,13 +25,13 @@
         <button type="submit" class="primary">Добавить</button>
       </form>
       <section aria-label="Задачи">
+        <input id="task-search" type="search" aria-label="Поиск задач" placeholder="Поиск задач" autocomplete="off" hidden>
         <div class="filters" role="group" aria-label="Фильтр задач">
           <button type="button" data-filter="active" aria-pressed="true">Активные</button>
           <button type="button" data-filter="today" aria-pressed="false" aria-label="На сегодня"><span class="filter-label">На сегодня</span><span class="filter-short" aria-hidden="true">Сегодня</span></button>
           <button type="button" data-filter="overdue" aria-pressed="false" aria-label="Просроченные"><span class="filter-label">Просроченные</span><span class="filter-short" aria-hidden="true">Просрочено</span></button>
           <button type="button" data-filter="done" aria-pressed="false" aria-label="Выполненные"><span class="filter-label">Выполненные</span><span class="filter-short" aria-hidden="true">Готово</span></button>
         </div>
-        <input id="task-search" type="search" aria-label="Поиск задач" placeholder="Поиск задач" autocomplete="off" hidden>
         <p id="empty" role="status"></p>
         <ul id="tasks"></ul>
         <div id="undo-bar" hidden>

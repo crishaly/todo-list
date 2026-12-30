@@ -3,6 +3,8 @@ const form = document.querySelector("#task-form");
 const input = document.querySelector("#task");
 const deadline = makeDateEditor(document.querySelector("#deadline"));
 const search = document.querySelector("#task-search");
+const pinDeadline = document.querySelector("#pin-deadline");
+document.querySelector("#deadline .date-parts").after(pinDeadline);
 const list = document.querySelector("#tasks");
 const count = document.querySelector("#count");
 const empty = document.querySelector("#empty");
@@ -369,6 +371,15 @@ function matchesFilter(task, today, view = filter) {
   }
 }
 
+function normalizeSearch(value) {
+  return value.trim().toLocaleLowerCase("ru").replace(/ё/g, "е");
+}
+
+function revealTask(task) {
+  if (!matchesFilter(task, dateKey(new Date()))) filter = task.done ? "done" : "active";
+  if (!normalizeSearch(task.text).includes(normalizeSearch(search.value))) search.value = "";
+}
+
 function render() {
   const focused = document.activeElement;
   const focusedRow = focused?.closest("#tasks > li");
@@ -379,10 +390,12 @@ function render() {
   todayDate.dateTime = today;
   todayDate.textContent = headerFormat.format(now);
   search.hidden = tasks.length === 0;
-  if (search.hidden) search.value = "";
-  const normalize = value => value.toLocaleLowerCase("ru").replace(/ё/g, "е");
-  const query = normalize(search.value.trim());
-  const visible = tasks.filter(task => matchesFilter(task, today) && normalize(task.text).includes(query));
+  if (search.hidden) {
+    search.value = "";
+    if (focused === search) input.focus({ preventScroll: true });
+  }
+  const query = normalizeSearch(search.value);
+  const visible = tasks.filter(task => matchesFilter(task, today) && normalizeSearch(task.text).includes(query));
   if (filter !== "done") {
     visible.sort((a, b) => (a.deadline || "9999").localeCompare(b.deadline || "9999"));
   }
@@ -404,7 +417,7 @@ filters.forEach(button => button.addEventListener("click", () => {
   render();
 }));
 
-async function updateEditedTask(value, title = editingTask?.text) {
+async function updateEditedTask(value, title) {
   if (value === undefined || !editingTask || saveDeadline.disabled) return;
   const original = editingTask;
   saveDeadline.disabled = clearDeadline.disabled = cancelDeadline.disabled = true;
@@ -435,7 +448,10 @@ dialog.querySelector("form").addEventListener("submit", event => {
   updateEditedTask(newDeadline.read(), title);
 });
 editTitle.addEventListener("input", () => editTitle.setCustomValidity(""));
-clearDeadline.addEventListener("click", () => updateEditedTask(""));
+clearDeadline.addEventListener("click", () => {
+  newDeadline.setValue("");
+  saveDeadline.focus();
+});
 cancelDeadline.addEventListener("click", () => dialog.close());
 dialog.addEventListener("cancel", event => {
   if (saveDeadline.disabled) event.preventDefault();
@@ -458,7 +474,7 @@ undoButton.addEventListener("click", async () => {
   if (saved) {
     lastDeletion = undefined;
     undoBar.hidden = true;
-    if (!matchesFilter(task, dateKey(new Date()))) filter = task.done ? "done" : "active";
+    revealTask(task);
   }
   render();
   if (saved) (taskControl(task.id, 'input[type="checkbox"]') ?? input).focus();
@@ -467,6 +483,20 @@ undoButton.addEventListener("click", async () => {
 function composerValues() {
   return [...form.querySelectorAll('input[type="text"], input:not([type])')].map(field => field.value);
 }
+
+pinDeadline.addEventListener("click", () => {
+  const pinned = pinDeadline.getAttribute("aria-pressed") !== "true";
+  if (pinned) {
+    const date = deadline.read();
+    if (date === undefined) return;
+    if (!date) {
+      document.querySelector("#deadline input").focus();
+      return;
+    }
+  }
+  pinDeadline.setAttribute("aria-pressed", String(pinned));
+  pinDeadline.textContent = pinned ? "Открепить дату" : "Закрепить дату";
+});
 
 input.addEventListener("input", () => input.setCustomValidity(""));
 form.addEventListener("submit", async event => {
@@ -491,12 +521,11 @@ form.addEventListener("submit", async event => {
   });
   submit.disabled = false;
   if (!saved) return;
-  search.value = "";
-  if (!matchesFilter(task, dateKey(new Date()))) filter = "active";
+  revealTask(task);
   render();
   if (composerValues().every((value, index) => value === submittedValues[index])) {
-    form.reset();
-    deadline.setValue("");
+    input.value = "";
+    if (pinDeadline.getAttribute("aria-pressed") !== "true") deadline.setValue("");
     if (document.activeElement === focused || (focused === submit && document.activeElement === document.body)) {
       input.focus();
     }

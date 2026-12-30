@@ -256,3 +256,10 @@ main:has(#undo-bar:not([hidden])) { padding-bottom: 72px; }
 }
 
 #task-search { margin-bottom: 8px; background: var(--surface); }
+
+#deadline { display: flex; flex-wrap: wrap; align-items: start; gap: 6px 8px; }
+#deadline-label { flex-basis: 100%; margin-bottom: 0; }
+#deadline .date-parts { order: 1; width: min(100%, 245px); }
+#pin-deadline { order: 2; }
+#pin-deadline[aria-pressed="true"] { background: var(--accent); color: #fff; }
+#deadline .date-error { order: 3; flex-basis: 100%; }

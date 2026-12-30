@@ -20,6 +20,7 @@
         <input id="task" aria-label="Новая задача" placeholder="Новая задача" required maxlength="200" autocomplete="off">
         <div id="deadline" class="date-editor" role="group" aria-labelledby="deadline-label">
           <p id="deadline-label">Дедлайн <span>необязательно</span></p>
+          <button id="pin-deadline" type="button" class="secondary" aria-pressed="false">Закрепить дату</button>
         </div>
         <button type="submit" class="primary">Добавить</button>
       </form>
@@ -50,7 +51,7 @@
       </div>
       <p id="deadline-error" role="alert" hidden></p>
       <div class="dialog-actions">
-        <button id="clear-deadline" type="button" class="secondary clear-date">Убрать срок</button>
+        <button id="clear-deadline" type="button" class="secondary clear-date">Очистить дату</button>
         <button id="cancel-deadline" type="button" class="secondary">Отмена</button>
         <button type="submit" class="primary">Сохранить</button>
       </div>

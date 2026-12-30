@@ -189,25 +189,55 @@ dialog h2 { margin: 0 0 6px; font-size: 1.2rem; }
 .dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 16px; }
 .clear-date { margin-right: auto; color: var(--danger); }
 
+.filter-short { display: none; }
+
 @media (max-width: 520px) {
-  li { grid-template-columns: minmax(0, 1fr) auto; gap: 0 4px; }
-  li label { grid-column: 1 / -1; }
-  .due { justify-self: start; margin-left: 25px; }
-  .remove { justify-self: end; }
-}
-@media (max-width: 410px) {
-  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  main { margin-top: 24px; }
+  .overview { margin-bottom: 14px; }
+  section { margin-top: 12px; }
+  .filters { grid-template-columns: .65fr 1fr 1.25fr .85fr; margin-bottom: 8px; }
+  .filters button { padding-inline: 3px; font-size: .75rem; }
+  .filter-short { display: inline; }
+  .filter-label { display: none; }
+  li { gap: 2px; padding: 3px 8px 3px 12px; }
+  li:has(.due:not([data-state="unset"])) { grid-template-columns: minmax(0, 1fr) auto; }
+  li:has(.due:not([data-state="unset"])) label { grid-column: 1; }
+  li:has(.due:not([data-state="unset"])) .remove { grid-column: 2; grid-row: 1 / span 2; }
+  .due:not([data-state="unset"]) { justify-self: start; margin-left: 25px; padding-top: 2px; align-self: start; }
+  .due[data-state="unset"], .remove {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    padding: 0;
+  }
+  .due[data-state="unset"] span, .remove span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .remove::before { content: "×"; font-size: 1.3rem; line-height: 1; }
 }
 
-
+main:has(#undo-bar:not([hidden])) { padding-bottom: 72px; }
 #undo-bar {
+  position: fixed;
+  inset: auto 0 max(12px, env(safe-area-inset-bottom)) 0;
+  z-index: 1;
+  width: min(100% - 32px, 360px);
+  margin-inline: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 8px;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
   color: var(--muted);
   font-size: .875rem;
+  box-shadow: 0 3px 16px #1c1c1e19;
 }
 .due::before {
   content: "";
@@ -218,4 +248,9 @@ dialog h2 { margin: 0 0 6px; font-size: 1.2rem; }
   border: 1px solid currentColor;
   border-radius: 2px;
   background: linear-gradient(currentColor, currentColor) 0 2px / 100% 1px no-repeat;
+}
+
+
+@media (max-width: 520px) {
+  .due[data-state="unset"]::before { margin: 0; width: 14px; height: 12px; }
 }

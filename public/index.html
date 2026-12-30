@@ -26,9 +26,9 @@
       <section aria-label="Задачи">
         <div class="filters" role="group" aria-label="Фильтр задач">
           <button type="button" data-filter="all" aria-pressed="true">Все</button>
-          <button type="button" data-filter="today" aria-pressed="false">На сегодня</button>
-          <button type="button" data-filter="overdue" aria-pressed="false">Просроченные</button>
-          <button type="button" data-filter="done" aria-pressed="false">Выполненные</button>
+          <button type="button" data-filter="today" aria-pressed="false" aria-label="На сегодня"><span class="filter-label">На сегодня</span><span class="filter-short" aria-hidden="true">Сегодня</span></button>
+          <button type="button" data-filter="overdue" aria-pressed="false" aria-label="Просроченные"><span class="filter-label">Просроченные</span><span class="filter-short" aria-hidden="true">Просрочено</span></button>
+          <button type="button" data-filter="done" aria-pressed="false" aria-label="Выполненные"><span class="filter-label">Выполненные</span><span class="filter-short" aria-hidden="true">Готово</span></button>
         </div>
         <p id="empty" role="status"></p>
         <ul id="tasks"></ul>

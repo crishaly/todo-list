@@ -30,6 +30,7 @@ let filter = "all";
 let editingTask;
 let tasks = [];
 let lastDeletion;
+let lockDatabase;
 
 function readTasks() {
   const saved = localStorage.getItem(storageKey);
@@ -70,6 +71,46 @@ function refreshTasks() {
   render();
 }
 
+function openLockDatabase() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open("todo-list-write-lock", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("mutex");
+    request.onsuccess = () => {
+      const database = request.result;
+      database.onversionchange = () => {
+        database.close();
+        lockDatabase = undefined;
+      };
+      resolve(database);
+    };
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function writeWithIndexedDBLock(write) {
+  lockDatabase ??= openLockDatabase().catch(error => {
+    lockDatabase = undefined;
+    throw error;
+  });
+  const database = await lockDatabase;
+  return new Promise((resolve, reject) => {
+    // Readwrite transactions on this store run one at a time across tabs.
+    const transaction = database.transaction("mutex", "readwrite");
+    let result;
+    let failure;
+    transaction.oncomplete = () => resolve(result);
+    transaction.onabort = () => reject(failure ?? transaction.error);
+    transaction.objectStore("mutex").get(storageKey).onsuccess = () => {
+      try {
+        result = write();
+      } catch (error) {
+        failure = error;
+        transaction.abort();
+      }
+    };
+  });
+}
+
 async function changeTasks(change, error = storageError) {
   function write() {
     let latest;
@@ -89,7 +130,7 @@ async function changeTasks(change, error = storageError) {
   try {
     result = navigator.locks
       ? await navigator.locks.request(storageKey, write)
-      : write();
+      : await writeWithIndexedDBLock(write);
   } catch {
     result = failed;
   }
@@ -223,9 +264,12 @@ function updateSummary() {
 }
 
 function updateDeadline(button, task, today) {
+  const label = document.createElement("span");
+  button.append(label);
   const date = task.deadline && new Date(`${task.deadline}T00:00:00Z`);
   if (!date || Number.isNaN(date.getTime())) {
-    button.textContent = "Указать срок";
+    label.textContent = "Указать срок";
+    button.setAttribute("aria-label", label.textContent);
     button.dataset.state = "unset";
     return;
   }
@@ -234,7 +278,7 @@ function updateDeadline(button, task, today) {
     ? dateFormat.format(date)
     : fullDateFormat.format(date);
   button.dataset.state = state;
-  button.textContent = {
+  label.textContent = {
     overdue: `Просрочено · ${formatted}`,
     today: `Сегодня · ${formatted}`,
     upcoming: formatted,
@@ -283,7 +327,9 @@ function makeTaskRow(task, today) {
   const remove = document.createElement("button");
   remove.type = "button";
   remove.className = "remove";
-  remove.textContent = "Удалить";
+  const removeLabel = document.createElement("span");
+  removeLabel.textContent = "Удалить";
+  remove.append(removeLabel);
   remove.setAttribute("aria-label", `Удалить задачу «${task.text}»`);
   remove.addEventListener("click", async () => {
     const neighbor = item.nextElementSibling ?? item.previousElementSibling;
@@ -312,6 +358,10 @@ function activeFilterButton() {
 }
 
 function render() {
+  const focused = document.activeElement;
+  const focusedRow = focused?.closest("#tasks > li");
+  const controls = 'input[type="checkbox"], .due, .remove';
+  const position = focusedRow ? [...focusedRow.querySelectorAll(controls)].indexOf(focused) : -1;
   const now = new Date();
   const today = dateKey(now);
   todayDate.dateTime = today;
@@ -329,6 +379,10 @@ function render() {
   empty.hidden = visible.length > 0;
   filters.forEach(button => button.setAttribute("aria-pressed", String(button === activeFilterButton())));
   updateSummary();
+  if (position !== -1) {
+    const replacement = [...list.children].find(row => row.dataset.taskId === focusedRow.dataset.taskId);
+    (replacement?.querySelectorAll(controls)[position] ?? activeFilterButton()).focus({ preventScroll: true });
+  }
 }
 
 filters.forEach(button => button.addEventListener("click", () => {
@@ -385,6 +439,10 @@ undoButton.addEventListener("click", async () => {
   if (saved) (taskControl(task.id, 'input[type="checkbox"]') ?? input).focus();
 });
 
+function composerValues() {
+  return [...form.querySelectorAll('input[type="text"], input:not([type])')].map(field => field.value);
+}
+
 input.addEventListener("input", () => input.setCustomValidity(""));
 form.addEventListener("submit", async event => {
   event.preventDefault();
@@ -398,6 +456,8 @@ form.addEventListener("submit", async event => {
   }
   const date = deadline.read();
   if (date === undefined) return;
+  const submittedValues = composerValues();
+  const focused = document.activeElement;
   submit.disabled = true;
   const id = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
   const saved = await changeTasks(latest => {
@@ -407,9 +467,13 @@ form.addEventListener("submit", async event => {
   if (!saved) return;
   filter = "all";
   render();
-  form.reset();
-  deadline.setValue("");
-  input.focus();
+  if (composerValues().every((value, index) => value === submittedValues[index])) {
+    form.reset();
+    deadline.setValue("");
+    if (document.activeElement === focused || (focused === submit && document.activeElement === document.body)) {
+      input.focus();
+    }
+  }
 });
 
 function refreshDate() {

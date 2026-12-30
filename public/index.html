@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f2f6">
+  <title>Список задач</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header class="overview">
+      <time id="today-date" class="today-date"></time>
+      <h1>Список задач</h1>
+      <p id="count" aria-live="polite"></p>
+    </header>
+    <div class="workspace">
+      <form id="task-form" class="composer">
+        <input id="task" aria-label="Новая задача" placeholder="Новая задача" required maxlength="200" autocomplete="off">
+        <div id="deadline" class="date-editor" role="group" aria-labelledby="deadline-label">
+          <p id="deadline-label">Дедлайн <span>необязательно</span></p>
+        </div>
+        <button type="submit" class="primary">Добавить</button>
+      </form>
+      <section aria-label="Задачи">
+        <div class="filters" role="group" aria-label="Фильтр задач">
+          <button type="button" data-filter="all" aria-pressed="true">Все</button>
+          <button type="button" data-filter="today" aria-pressed="false">На сегодня</button>
+          <button type="button" data-filter="overdue" aria-pressed="false">Просроченные</button>
+          <button type="button" data-filter="done" aria-pressed="false">Выполненные</button>
+        </div>
+        <p id="empty" role="status"></p>
+        <ul id="tasks"></ul>
+        <div id="undo-bar" hidden>
+          <span role="status">Задача удалена</span>
+          <button id="undo-delete" type="button" class="secondary">Отменить</button>
+        </div>
+      </section>
+      <p id="storage-error" role="alert" hidden></p>
+    </div>
+  </main>
+  <dialog id="deadline-dialog" aria-labelledby="deadline-title">
+    <form method="dialog">
+      <h2 id="deadline-title">Дедлайн задачи</h2>
+      <p id="deadline-task"></p>
+      <div id="new-deadline" class="date-editor" role="group" aria-labelledby="new-deadline-label">
+        <p id="new-deadline-label">Дата</p>
+      </div>
+      <p id="deadline-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button id="clear-deadline" type="button" class="secondary clear-date">Убрать срок</button>
+        <button id="cancel-deadline" type="button" class="secondary">Отмена</button>
+        <button type="submit" class="primary">Сохранить</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

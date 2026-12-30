@@ -152,7 +152,7 @@ dialog {
 }
 dialog::backdrop { background: #1c1c1e55; }
 dialog h2 { margin: 0 0 6px; font-size: 1.2rem; }
-#deadline-task { overflow-wrap: anywhere; margin: 0 0 16px; color: var(--muted); }
+#edit-task { margin-bottom: 12px; }
 .date-editor > p:first-child { margin: 0 0 7px; font-size: .875rem; font-weight: 550; }
 .date-parts {
   position: relative;
@@ -195,7 +195,7 @@ dialog h2 { margin: 0 0 6px; font-size: 1.2rem; }
   main { margin-top: 24px; }
   .overview { margin-bottom: 14px; }
   section { margin-top: 12px; }
-  .filters { grid-template-columns: .65fr 1fr 1.25fr .85fr; margin-bottom: 8px; }
+  .filters { grid-template-columns: 1fr 1fr 1.25fr .85fr; margin-bottom: 8px; }
   .filters button { padding-inline: 3px; font-size: .75rem; }
   .filter-short { display: inline; }
   .filter-label { display: none; }
@@ -254,3 +254,5 @@ main:has(#undo-bar:not([hidden])) { padding-bottom: 72px; }
 @media (max-width: 520px) {
   .due[data-state="unset"]::before { margin: 0; width: 14px; height: 12px; }
 }
+
+#task-search { margin-bottom: 8px; background: var(--surface); }

@@ -2,6 +2,7 @@ const storageKey = "todo-list.tasks.v1";
 const form = document.querySelector("#task-form");
 const input = document.querySelector("#task");
 const deadline = makeDateEditor(document.querySelector("#deadline"));
+const search = document.querySelector("#task-search");
 const list = document.querySelector("#tasks");
 const count = document.querySelector("#count");
 const empty = document.querySelector("#empty");
@@ -14,19 +15,20 @@ const dateFormat = new Intl.DateTimeFormat("ru", { day: "numeric", month: "long"
 const fullDateFormat = new Intl.DateTimeFormat("ru", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const undoBar = document.querySelector("#undo-bar");
 const undoButton = document.querySelector("#undo-delete");
+const editTitle = document.querySelector("#edit-task");
 const editorError = document.querySelector("#deadline-error");
 const clearDeadline = document.querySelector("#clear-deadline");
 const cancelDeadline = document.querySelector("#cancel-deadline");
 const saveDeadline = dialog.querySelector('button[type="submit"]');
 const headerFormat = new Intl.DateTimeFormat("ru", { weekday: "long", day: "numeric", month: "long" });
 const emptyMessages = {
-  all: "Задач пока нет.",
+  active: "Активных задач нет.",
   today: "На сегодня задач нет.",
   overdue: "Просроченных задач нет.",
   done: "Выполненных задач пока нет.",
 };
 
-let filter = "all";
+let filter = "active";
 let editingTask;
 let tasks = [];
 let lastDeletion;
@@ -302,12 +304,13 @@ function makeTaskRow(task, today) {
   due.type = "button";
   due.className = "due";
   updateDeadline(due, task, today);
-  due.title = "Изменить дедлайн";
+  due.title = "Редактировать задачу и срок";
   due.addEventListener("click", () => {
     editingTask = task;
     showMessage(editorError);
     newDeadline.setValue(task.deadline || "");
-    document.querySelector("#deadline-task").textContent = task.text;
+    editTitle.value = task.text;
+    editTitle.setCustomValidity("");
     dialog.returnValue = "";
     dialog.showModal();
   });
@@ -357,6 +360,15 @@ function activeFilterButton() {
   return filters.find(button => button.dataset.filter === filter);
 }
 
+function matchesFilter(task, today, view = filter) {
+  switch (view) {
+    case "today": return !task.done && task.deadline === today;
+    case "overdue": return !task.done && Boolean(task.deadline && task.deadline < today);
+    case "done": return task.done;
+    default: return !task.done;
+  }
+}
+
 function render() {
   const focused = document.activeElement;
   const focusedRow = focused?.closest("#tasks > li");
@@ -366,16 +378,16 @@ function render() {
   const today = dateKey(now);
   todayDate.dateTime = today;
   todayDate.textContent = headerFormat.format(now);
-  const visible = tasks.filter(task => {
-    switch (filter) {
-      case "today": return !task.done && task.deadline === today;
-      case "overdue": return !task.done && task.deadline && task.deadline < today;
-      case "done": return task.done;
-      default: return true;
-    }
-  });
+  search.hidden = tasks.length === 0;
+  if (search.hidden) search.value = "";
+  const normalize = value => value.toLocaleLowerCase("ru").replace(/ё/g, "е");
+  const query = normalize(search.value.trim());
+  const visible = tasks.filter(task => matchesFilter(task, today) && normalize(task.text).includes(query));
+  if (filter !== "done") {
+    visible.sort((a, b) => (a.deadline || "9999").localeCompare(b.deadline || "9999"));
+  }
   list.replaceChildren(...visible.map(task => makeTaskRow(task, today)));
-  empty.textContent = emptyMessages[filter];
+  empty.textContent = query ? "Ничего не найдено." : emptyMessages[filter];
   empty.hidden = visible.length > 0;
   filters.forEach(button => button.setAttribute("aria-pressed", String(button === activeFilterButton())));
   updateSummary();
@@ -385,12 +397,14 @@ function render() {
   }
 }
 
+search.addEventListener("input", render);
+
 filters.forEach(button => button.addEventListener("click", () => {
   filter = button.dataset.filter;
   render();
 }));
 
-async function updateEditedDeadline(value) {
+async function updateEditedTask(value, title = editingTask?.text) {
   if (value === undefined || !editingTask || saveDeadline.disabled) return;
   const original = editingTask;
   saveDeadline.disabled = clearDeadline.disabled = cancelDeadline.disabled = true;
@@ -400,7 +414,11 @@ async function updateEditedDeadline(value) {
     if (current.deadline !== original.deadline) {
       return "Срок уже изменён в другой вкладке. Закройте окно и откройте его снова.";
     }
+    if (title !== original.text && current.text !== original.text) {
+      return "Название уже изменили в другой вкладке. Откройте задачу снова.";
+    }
     current.deadline = value;
+    if (title !== original.text) current.text = title;
   }, editorError);
   saveDeadline.disabled = clearDeadline.disabled = cancelDeadline.disabled = false;
   if (saved) dialog.close();
@@ -408,9 +426,16 @@ async function updateEditedDeadline(value) {
 
 dialog.querySelector("form").addEventListener("submit", event => {
   event.preventDefault();
-  updateEditedDeadline(newDeadline.read());
+  const title = editTitle.value.trim();
+  if (!title) {
+    editTitle.setCustomValidity("Введите название задачи.");
+    editTitle.reportValidity();
+    return;
+  }
+  updateEditedTask(newDeadline.read(), title);
 });
-clearDeadline.addEventListener("click", () => updateEditedDeadline(""));
+editTitle.addEventListener("input", () => editTitle.setCustomValidity(""));
+clearDeadline.addEventListener("click", () => updateEditedTask(""));
 cancelDeadline.addEventListener("click", () => dialog.close());
 dialog.addEventListener("cancel", event => {
   if (saveDeadline.disabled) event.preventDefault();
@@ -433,7 +458,7 @@ undoButton.addEventListener("click", async () => {
   if (saved) {
     lastDeletion = undefined;
     undoBar.hidden = true;
-    filter = "all";
+    if (!matchesFilter(task, dateKey(new Date()))) filter = task.done ? "done" : "active";
   }
   render();
   if (saved) (taskControl(task.id, 'input[type="checkbox"]') ?? input).focus();
@@ -460,12 +485,14 @@ form.addEventListener("submit", async event => {
   const focused = document.activeElement;
   submit.disabled = true;
   const id = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
+  const task = { id, text, done: false, deadline: date };
   const saved = await changeTasks(latest => {
-    latest.push({ id, text, done: false, deadline: date });
+    latest.push(task);
   });
   submit.disabled = false;
   if (!saved) return;
-  filter = "all";
+  search.value = "";
+  if (!matchesFilter(task, dateKey(new Date()))) filter = "active";
   render();
   if (composerValues().every((value, index) => value === submittedValues[index])) {
     form.reset();

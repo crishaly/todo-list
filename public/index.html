@@ -25,11 +25,12 @@
       </form>
       <section aria-label="Задачи">
         <div class="filters" role="group" aria-label="Фильтр задач">
-          <button type="button" data-filter="all" aria-pressed="true">Все</button>
+          <button type="button" data-filter="active" aria-pressed="true">Активные</button>
           <button type="button" data-filter="today" aria-pressed="false" aria-label="На сегодня"><span class="filter-label">На сегодня</span><span class="filter-short" aria-hidden="true">Сегодня</span></button>
           <button type="button" data-filter="overdue" aria-pressed="false" aria-label="Просроченные"><span class="filter-label">Просроченные</span><span class="filter-short" aria-hidden="true">Просрочено</span></button>
           <button type="button" data-filter="done" aria-pressed="false" aria-label="Выполненные"><span class="filter-label">Выполненные</span><span class="filter-short" aria-hidden="true">Готово</span></button>
         </div>
+        <input id="task-search" type="search" aria-label="Поиск задач" placeholder="Поиск задач" autocomplete="off" hidden>
         <p id="empty" role="status"></p>
         <ul id="tasks"></ul>
         <div id="undo-bar" hidden>
@@ -42,8 +43,8 @@
   </main>
   <dialog id="deadline-dialog" aria-labelledby="deadline-title">
     <form method="dialog">
-      <h2 id="deadline-title">Дедлайн задачи</h2>
-      <p id="deadline-task"></p>
+      <h2 id="deadline-title">Редактировать задачу</h2>
+      <input id="edit-task" aria-label="Название задачи" maxlength="200" required>
       <div id="new-deadline" class="date-editor" role="group" aria-labelledby="new-deadline-label">
         <p id="new-deadline-label">Дата</p>
       </div>
